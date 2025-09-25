@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>IELTS GT Reading — CBT Simulator (Demo)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; margin:0; }
+    .app { display:flex; height:100vh; }
+    .panel { box-sizing: border-box; padding:18px; overflow:auto; }
+    .left { width:50%; border-right:1px solid #ddd; background:#fafafa; }
+    .right { width:50%; display:flex; flex-direction:column; }
+    .passage pre { white-space: pre-wrap; font-size:15px; line-height:1.5; }
+    .question { border:1px solid #e6e6e6; padding:12px; border-radius:8px; background:white; }
+    .controls { display:flex; justify-content:space-between; gap:10px; margin-top:12px; }
+    .btn { padding:8px 12px; border-radius:6px; border:none; cursor:pointer; }
+    .btn.primary { background:#2563eb; color:white; }
+    .btn.gray { background:#e5e7eb; color:#111; }
+    .timer { font-family: monospace; color:#b91c1c; font-weight:700; }
+    .score { margin-top:12px; background:#f3f4f6; padding:10px; border-radius:6px; }
+    .mcq label { display:block; padding:6px 0; }
+    .footer-note { font-size:12px; color:#666; margin-top:10px; }
+  </style>
+  <!-- React, ReactDOM & Babel (for in-browser JSX transpilation) -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- App code (transpiled by Babel in the browser) -->
+  <script type="text/babel">
+  const { useState, useEffect } = React;
+
+  function IELTSReadingSim() {
+    const [timeLeft, setTimeLeft] = useState(60 * 60); // seconds
+    const [currentSection, setCurrentSection] = useState(1);
+    const [answers, setAnswers] = useState({});
+    const [showScore, setShowScore] = useState(false);
+    const [feedback, setFeedback] = useState([]);
+    const [autoSubmitted, setAutoSubmitted] = useState(false);
+
+    useEffect(() => {
+      const timer = setInterval(() => {
+        setTimeLeft(prev => {
+          if (prev > 1) return prev - 1;
+          clearInterval(timer);
+          handleSubmit(true);
+          return 0;
+        });
+      }, 1000);
+      return () => clearInterval(timer);
+    }, []);
+
+    const formatTime = (seconds) => {
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      return \`\${String(m).padStart(2,'0')}:\${String(s).padStart(2,'0')}\`;
+    };
+
+    const handleAnswer = (qNum, value) => {
+      setAnswers(prev => ({ ...prev, [qNum]: value }));
+    };
+
+    const shuffleArray = (arr) => {
+      const newArr = [...arr];
+      for (let i = newArr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+      }
+      return newArr;
+    };
+
+    // Generate fresh GT-style sections each load
+    const sectionsTemplate = {
+      1: {
+        passage: `SECTION 1 – General Training Reading
+You should spend about 20 minutes on Questions 1–14.
+
+Passage – Library Services Notice:
+The local library provides a range of services to its members. Borrowing privileges include books, DVDs, and audiobooks, each for a maximum of three weeks. Renewals are possible online, provided no other user has requested the item. Late returns will incur a daily fine, which varies depending on the item. Computers with internet access are available free of charge for members, but must be booked in advance. Printing and photocopying are offered at a small fee. Study rooms may be reserved for group use, though priority is given to students. New members must provide proof of address and a valid ID when registering. Library membership is free, and all members are expected to respect library rules and staff instructions.`,
+        questions: [
+          { q: "Q1. Library membership is free.", type: "truefalse", answer: "True" },
+          { q: "Q2. DVDs can be borrowed for a maximum of six weeks.", type: "truefalse", answer: "False" },
+          { q: "Q3. Renewals are allowed only if no other user has requested the item.", type: "truefalse", answer: "True" },
+          { q: "Q4. Late returns do not incur any fine.", type: "truefalse", answer: "False" },
+          { q: "Q5. Computers with internet are free for members.", type: "truefalse", answer: "True" },
+          { q: "Q6. Study rooms are reserved exclusively for teachers.", type: "truefalse", answer: "False" },
+          { q: "Q7. Members must provide proof of __________ when registering.", type: "text", answer: "address" },
+          { q: "Q8. Printing and __________ services are available.", type: "text", answer: "photocopying" },
+          { q: "Q9. Renewals are possible __________.", type: "text", answer: "online" },
+          { q: "Q10. Members must show a valid __________ when registering.", type: "text", answer: "ID" },
+          { q: "Q11. Priority for study rooms is given to __________.", type: "text", answer: "students" },
+          { q: "Q12. Borrowing privileges include books, DVDs, and __________.", type: "text", answer: "audiobooks" },
+          { q: "Q13. Staff instructions must be __________.", type: "text", answer: "respected" },
+          { q: "Q14. The maximum borrowing period for items is __________ weeks.", type: "text", answer: "three" },
+        ]
+      },
+      2: {
+        passage: `SECTION 2 – Workplace Policy
+You should spend about 20 minutes on Questions 15–27.
+
+Passage – Employee Handbook Extract:
+The company promotes equal opportunity and diversity in the workplace. All employees must complete health and safety training within their first month. Training refreshers are conducted annually. Staff must wear appropriate protective clothing in designated areas. Eating and drinking are prohibited in laboratory spaces. Smoking is banned on all company premises. Employees are entitled to 25 days of paid leave per year, plus national holidays. Requests for leave should be submitted at least four weeks in advance. Overtime must be approved by a line manager, and additional pay or time-off-in-lieu will be provided. The company offers flexible working arrangements where possible, including remote work options.`,
+        questions: [
+          { q: "Q15. Health and safety training must be completed within the first __________.", type: "text", answer: "month" },
+          { q: "Q16. Staff must wear protective __________ in designated areas.", type: "text", answer: "clothing" },
+          { q: "Q17. Eating and drinking are allowed in the laboratory.", type: "truefalse", answer: "False" },
+          { q: "Q18. Employees receive 25 days of __________ leave each year.", type: "text", answer: "paid" },
+          { q: "Q19. Requests for leave should be submitted at least __________ weeks ahead.", type: "text", answer: "four" },
+          { q: "Q20. Smoking is banned on all company premises.", type: "truefalse", answer: "True" },
+          { q: "Q21. Overtime must be approved by a __________.", type: "text", answer: "line manager" },
+          { q: "Q22. Flexible working includes __________ work options.", type: "text", answer: "remote" },
+          { q: "Q23. All employees must complete training within their first year.", type: "truefalse", answer: "False" },
+          { q: "Q24. Annual refreshers are conducted for __________ training.", type: "text", answer: "health and safety" },
+          { q: "Q25. Overtime may result in additional pay or __________.", type: "text", answer: "time-off-in-lieu" },
+          { q: "Q26. Equal opportunity and __________ are promoted by the company.", type: "text", answer: "diversity" },
+          { q: "Q27. How many days of paid leave are employees entitled to each year?", type: "mcq", options: ["20", "25", "30", "28"], answer: "25" },
+        ]
+      },
+      3: {
+        passage: `SECTION 3 – General Training Long Reading
+You should spend about 20 minutes on Questions 28–40.
+
+Passage – The Development of Renewable Energy:
+In recent decades, renewable energy has become a major focus of global energy policy. Solar power and wind power are now among the fastest-growing sources of electricity. Advances in technology have lowered the cost of production, making them competitive with fossil fuels. Hydropower remains one of the largest sources of renewable electricity, while newer technologies such as tidal and wave power are being developed. Governments provide subsidies and tax incentives to encourage investment in renewables, aiming to reduce reliance on coal, oil, and gas. Critics argue that renewable energy can be unreliable, as solar and wind depend on weather conditions. To address this, energy storage systems such as batteries are being expanded. Experts agree that renewables are essential to reducing carbon emissions and combating climate change.`,
+        questions: [
+          { q: "Q28. Solar and wind are now the slowest-growing energy sources.", type: "truefalse", answer: "False" },
+          { q: "Q29. Advances in technology have made renewables competitive with fossil fuels.", type: "truefalse", answer: "True" },
+          { q: "Q30. Hydropower is still one of the largest renewable energy sources.", type: "truefalse", answer: "True" },
+          { q: "Q31. Critics argue that renewable energy can be __________.", type: "text", answer: "unreliable" },
+          { q: "Q32. Energy storage systems such as __________ are expanding.", type: "text", answer: "batteries" },
+          { q: "Q33. Renewable energy helps reduce __________ emissions.", type: "text", answer: "carbon" },
+          { q: "Q34. Governments encourage investment through subsidies and __________.", type: "text", answer: "tax incentives" },
+          { q: "Q35. New technologies being developed include tidal and __________ power.", type: "text", answer: "wave" },
+          { q: "Q36. Which two sources are the fastest-growing?", type: "mcq", options: ["Coal & Gas", "Solar & Wind", "Tidal & Wave", "Hydropower & Oil"], answer: "Solar & Wind" },
+          { q: "Q37. Which renewable source remains one of the largest?", type: "mcq", options: ["Solar", "Wind", "Hydropower", "Nuclear"], answer: "Hydropower" },
+          { q: "Q38. What is one limitation of renewables according to critics?", type: "mcq", options: ["They are expensive", "They depend on weather", "They cause pollution", "They need no subsidies"], answer: "They depend on weather" },
+          { q: "Q39. Which system helps balance renewable energy supply?", type: "mcq", options: ["Coal plants", "Batteries", "Oil reserves", "Nuclear reactors"], answer: "Batteries" },
+          { q: "Q40. What do experts agree renewables are essential for?", type: "mcq", options: ["Economic growth", "Climate change", "Industrialisation", "Urbanisation"], answer: "Climate change" },
+        ]
+      }
+    };
+
+    // shuffle MCQ options so letters aren't obvious
+    Object.values(sectionsTemplate).forEach(sec => {
+      sec.questions.forEach(q => {
+        if (q.type === 'mcq' && q.options) {
+          q.options = shuffleArray(q.options);
+        }
+      });
+    });
+
+    const sections = sectionsTemplate;
+    const section = sections[currentSection];
+
+    const calculateScore = () => {
+      let score = 0;
+      let total = 0;
+      const details = [];
+      Object.values(sections).forEach(sec => {
+        sec.questions.forEach(q => {
+          if (q.answer) {
+            total++;
+            const userAns = (answers[q.q] || '').trim();
+            const isCorrect = userAns.toLowerCase() === q.answer.toLowerCase();
+            if (isCorrect) score++;
+            details.push({ question: q.q, userAns, correct: q.answer, isCorrect });
+          }
+        });
+      });
+      return { score, total, details };
+    };
+
+    const handleSubmit = (auto = false) => {
+      if (auto) setAutoSubmitted(true);
+      const result = calculateScore();
+      setFeedback(result.details);
+      setShowScore(true);
+      // generate review PDF and trigger download
+      setTimeout(() => {
+        generateReviewPDF(result);
+      }, 300);
+    };
+
+    // Simple review PDF generator using browser APIs (builds a text file as fallback)
+    const generateReviewPDF = (result) => {
+      // produce a simple text summary as the downloadable review (browser-friendly)
+      const lines = [];
+      lines.push('IELTS GT Reading - Review Summary');
+      lines.push('Score: ' + result.score + ' / ' + result.total);
+      lines.push('Auto-submitted: ' + (autoSubmitted ? 'Yes' : 'No'));
+      lines.push('---');
+      result.details.forEach(d => {
+        lines.push(d.question);
+        lines.push('Your answer: ' + (d.userAns || '(blank)'));
+        lines.push('Correct answer: ' + d.correct);
+        lines.push(d.isCorrect ? 'Result: Correct' : 'Result: Incorrect');
+        lines.push('---');
+      });
+      // band conversion (simple)
+      const band = convertToBand(result.score);
+      lines.push('Estimated band (reading): ' + band.toFixed(1));
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'IELTS_GT_Reading_Review.txt';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    };
+
+    const convertToBand = (raw) => {
+      // simple conversion mapping similar to the table provided earlier
+      if (raw >= 39) return 9.0;
+      if (raw >= 37) return 8.5;
+      if (raw >= 35) return 8.0;
+      if (raw >= 33) return 7.5;
+      if (raw >= 30) return 7.0;
+      if (raw >= 27) return 6.5;
+      if (raw >= 23) return 6.0;
+      if (raw >= 19) return 5.5;
+      if (raw >= 15) return 5.0;
+      if (raw >= 12) return 4.5;
+      if (raw >= 9) return 4.0;
+      if (raw >= 6) return 3.5;
+      if (raw >= 4) return 3.0;
+      if (raw >= 2) return 2.5;
+      if (raw === 1) return 2.0;
+      return 1.0;
+    };
+
+    return (
+      <div className="app">
+        <div className="panel left passage">
+          <h3>Section {currentSection} Passage</h3>
+          <pre>{section.passage}</pre>
+        </div>
+
+        <div className="panel right">
+          <div style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}>
+            <h3>Questions (Section {currentSection})</h3>
+            <div className="timer">⏱ {formatTime(timeLeft)}</div>
+          </div>
+
+          {!showScore && (
+            <div style={{overflow:'auto', marginTop:12, paddingRight:4}}>
+              {section.questions.map((q, i) => (
+                <div key={i} className="question" style={{marginBottom:12}}>
+                  <p><strong>{q.q}</strong></p>
+
+                  {q.type === 'truefalse' && (
+                    <select value={answers[q.q] || ''} onChange={(e)=>handleAnswer(q.q, e.target.value)}>
+                      <option value=''>--Choose--</option>
+                      <option value='True'>True</option>
+                      <option value='False'>False</option>
+                      <option value='Not Given'>Not Given</option>
+                    </select>
+                  )}
+
+                  {q.type === 'mcq' && (
+                    <div className="mcq">
+                      {q.options.map((opt, idx) => (
+                        <label key={idx}>
+                          <input
+                            type="radio"
+                            name={q.q}
+                            value={opt}
+                            checked={answers[q.q] === opt}
+                            onChange={(e)=>handleAnswer(q.q, e.target.value)}
+                          /> {String.fromCharCode(65+idx)}. {opt}
+                        </label>
+                      ))}
+                    </div>
+                  )}
+
+                  {q.type === 'text' && (
+                    <input value={answers[q.q] || ''} onChange={(e)=>handleAnswer(q.q, e.target.value)} placeholder="Type answer (no more than two words)" style={{width:'100%', padding:8}} />
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!showScore && (
+            <div className="controls">
+              <button className="btn gray" onClick={()=>setCurrentSection(s => Math.max(1, s-1))} disabled={currentSection===1}>Previous Section</button>
+              {currentSection < 3 ? (
+                <button className="btn primary" onClick={()=>setCurrentSection(s=>Math.min(3, s+1))}>Next Section</button>
+              ) : (
+                <button className="btn primary" onClick={()=>handleSubmit(false)}>Submit Test</button>
+              )}
+            </div>
+          )}
+
+          {showScore && (
+            <div className="score">
+              {(() => {
+                const result = calculateScore();
+                return (
+                  <div>
+                    <div style={{fontWeight:700}}>Your Score: {result.score} / {result.total} {autoSubmitted? '(Auto-submitted due to time limit)':''}</div>
+                    <div style={{marginTop:8}}>
+                      {feedback.map((f, i) => (
+                        <div key={i} style={{marginBottom:6, color: f.isCorrect ? '#047857' : '#b91c1c'}}>
+                          <strong>{f.question}</strong><br/>
+                          Your answer: {f.userAns || '(blank)'} | Correct: {f.correct}
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{marginTop:8}}>A review file has been downloaded automatically.</div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
+          <div className="footer-note">This is a local demo. To host online, upload this single file (index.html) to GitHub Pages, Netlify, or Vercel.</div>
+        </div>
+      </div>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<IELTSReadingSim />);
+  </script>
+</body>
+</html>
